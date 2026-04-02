@@ -1,0 +1,74 @@
+# === Rust / Cargo ===
+
+/target/
+**/*.rs.bk
+Cargo.lock
+
+# If this is a library, you may want to ignore Cargo.lock instead:
+
+# (uncomment the line above and comment this one if needed)
+
+# === Build artifacts ===
+
+*.rlib
+*.rmeta
+*.dSYM/
+*.prof*
+*.log
+
+# === IDE / Editor ===
+
+.vscode/
+.idea/
+*.code-workspace
+
+# Vim
+
+*.swp
+*.swo
+
+# Emacs
+
+*~
+
+# === OS files ===
+
+.DS_Store
+Thumbs.db
+
+# === Environment / Secrets ===
+
+.env
+.env.*
+!.env.example
+
+# === Testing / coverage ===
+
+/coverage/
+*.lcov
+
+# === Misc ===
+
+*.tmp
+*.bak
+*.old
+
+# === Optional: cargo tools ===
+
+# cargo-watch temp files
+
+target/debug/.fingerprint/
+
+# === Optional: Rust Analyzer ===
+
+.rust-analyzer/
+
+# === Optional: direnv ===
+
+.direnv/
+
+# === Optional: logs ===
+
+logs/
+*.log
+
