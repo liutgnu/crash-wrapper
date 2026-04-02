@@ -13,13 +13,13 @@ use tokio::time::{Duration, timeout};
 const HISTORY_LEN: usize = 10;
 
 /* GOOD result, limited usage */
-// const GEMINI_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=";
+const GEMINI_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=";
 // const GEMINI_URL: &str = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=";
-// const AI_CHAT_INTERVAL: u64 = 20; // Second interval for traffic control
+const AI_CHAT_INTERVAL: u64 = 20; // Second interval for traffic control
 
 /* BAD result, plenty usage for test */
-const GEMINI_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models/gemma-3-27b-it:generateContent?key=";
-const AI_CHAT_INTERVAL: u64 = 0; // Second interval for traffic control
+// const GEMINI_URL: &str = "https://generativelanguage.googleapis.com/v1beta/models/gemma-3-27b-it:generateContent?key=";
+// const AI_CHAT_INTERVAL: u64 = 0; // Second interval for traffic control
 
 struct CrashSession {
 	child: Child,

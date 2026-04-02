@@ -1,0 +1,45 @@
+crash AI wrapper
+================
+
+This is an assistant for crash utility AI based vmcore analysis. Currenlty
+only support google genimi as the backend AI.
+
+Usage:
+======
+
+1) Start the AI wrapper as well as crash utility (terminal 1):
+$ GEMINI_API_KEY=<your key> cargo run -- ~/sources/up-crash/crash ~/vmcore_test/vmcore ~/vmcore_test/vmlinux
+Server listening on 4000
+
+2) Open a different terminal (terminal 2):
+$ nc 127.0.0.1 4000
+
+3) Interact with AI wrapper through nc, type the crash cmd as the startup for AI
+within the terminal calls nc (terminal 2):
+$ nc 127.0.0.1 4000
+{"cmd": "bt"}
+
+You can type any crash cmd as the initial info feed into AI. I recommend to feed
+the most important info as startup to direct AI to a correct way, such as:
+{"cmd": "bt"}, {"cmd": "gdb bt"}, {"cmd": "log | tail -50"}
+
+4) From then on, you don't have to interact with the AI wrapper, AI will
+automatically analyze the output of the previous crash cmd, and generate another
+crash cmd for next try, until AI actively(or user type {"cmd": "quit"}) stops.
+Terminal 1 will output the crash cmds as well as their outputs; Terminal 2 will
+output the crash cmds as well as AI's analysis.
+
+Users will know how AI is analyzing the vmcore step by step by the info outputted
+in terminal 1/2.  According to my experience, gemini-(3/2.5)-flash-preview gives better results, but limited in free usage.
+
+NOTE: please modify main.rs: GEMINI_URL/AI_CHAT_INTERVAL when choosing different
+gemini models.
+
+Sample AI output:
+=================
+
+{"cmd":"bt"}
+{"result":"cmd: `bt` The backtrace reveals that the kernel panicked inside the `put_cred_rcu` function, which was being executed as an RCU callback by the `rcuos/0` kthread. In the Linux kernel, `put_cred_rcu` is responsible for freeing a `struct cred` after a grace period. This function contains a sanity check that triggers a panic if the `magic` field of the credential structure is not equal to `CRED_MAGIC` (0x44455243). The occurrence of a panic here strongly suggests that the credential structure was corrupted, possibly due to a use-after-free, a double-free, or a memory overwrite by another kernel component. To investigate further, I need to extract the address of the `rcu_head` passed to `put_cred_rcu` to identify the specific `cred` structure that caused the failure."}
+{"result":"cmd: `bt -f` The full backtrace (`bt -f`) reveals that the crash occurred within `put_cred_rcu` during execution of the `rcu_nocb_kthread` (the RCU offload thread). This confirms that the corruption was detected during the deferred release of a `struct cred` structure. Examining the stack frame for `put_cred_rcu` at `ffff880139b57df0`, we see the address `ffff8800b65d4150` passed as an argument. This is likely the address of the corrupted `struct cred` object. The previous clue mentioned a corrupted magic number; by examining the contents of this specific memory address, we can verify the state of the credential structure and look for evidence of memory overwrites or use-after-free. Comparing this address against the SLAB/SLUB allocator information will help determine if the memory has been reallocated or remains within the `cred_jar` cache."}
+{"result":"cmd: `struct cred ffff8800b65d4150` The output of 'struct cred ffff8800b65d4150' reveals severe memory corruption. In a healthy 'struct cred', fields like 'uid', 'gid', and 'suid' should contain reasonable values, and the 'rcu' function pointer ('func') should point to a valid kernel function, specifically 'put_cred_rcu'. However, here we see 'gid' as 2164964480, 'suid' as 4294967295, and the 'rcu' fields containing values like 0x82c7000162617478 and 0x6174652e78010a50. These values appear to be ASCII strings or junk data (e.g., '6174652e78' translates to 'ate.x'). This confirms that the 'struct cred' object was overwritten by other data, likely a use-after-free or a buffer overflow from an adjacent slab object. To determine what is overwriting this memory, we need to identify the slab cache this memory belongs to and see if other nearby objects are also corrupted."}
+...
